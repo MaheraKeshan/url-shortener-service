@@ -2,11 +2,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from threading import Barrier
+import uuid
 
 import pytest
 
 from app.database import SessionLocal
-from app.models import ShortLink
+from app.models import ShortLink, User
 from app.service import (
     CodeConflict,
     LinkExpired,
@@ -17,15 +18,32 @@ from app.service import (
 )
 
 
+def create_test_owner():
+    """Create a real database user for foreign-key-compliant test links."""
+    db = SessionLocal()
+    try:
+        user = User(
+            email=f"concurrency-{uuid.uuid4()}@example.com",
+            hashed_password="test-only-hash",
+        )
+        db.add(user)
+        db.commit()
+        return user.id
+    finally:
+        db.close()
+
+
 def test_concurrent_hit_counting():
     """Concurrent redirects must not lose hit-count increments."""
+
+    owner_id = create_test_owner()
 
     db = SessionLocal()
     try:
         link = create_link(
             db,
             "https://example.com",
-            "alice",
+            owner_id,
             custom_code="concurrent-test",
         )
         code = link.code
@@ -57,6 +75,7 @@ def test_concurrent_hit_counting():
 def test_concurrent_custom_code_creation():
     """Only one request may successfully claim the same custom code."""
 
+    owner_id = create_test_owner()
     barrier = Barrier(2)
 
     def create_attempt():
@@ -67,7 +86,7 @@ def test_concurrent_custom_code_creation():
                 create_link(
                     session,
                     "https://example.com",
-                    "alice",
+                    owner_id,
                     custom_code="race-test",
                 )
                 return "created"
@@ -93,12 +112,14 @@ def test_concurrent_custom_code_creation():
 def test_generated_code_collision_retry(monkeypatch):
     """Generated codes must be regenerated after a uniqueness collision."""
 
+    owner_id = create_test_owner()
+
     db = SessionLocal()
     try:
         create_link(
             db,
             "https://first.example.com",
-            "alice",
+            owner_id,
             custom_code="taken-code",
         )
     finally:
@@ -119,7 +140,7 @@ def test_generated_code_collision_retry(monkeypatch):
         link = create_link(
             db,
             "https://second.example.com",
-            "alice",
+            owner_id,
         )
         assert link.code == "fresh-code"
     finally:
@@ -131,12 +152,14 @@ def test_expiration_boundary():
 
     import app.service as service
 
+    owner_id = create_test_owner()
+
     expiry = datetime(2026, 12, 12, 12, 0, 0, tzinfo=timezone.utc)
 
     link = ShortLink(
         code="boundary-test",
         original_url="https://example.com",
-        owner_id="alice",
+        owner_id=owner_id,
         expires_at=expiry,
     )
 
@@ -151,12 +174,14 @@ def test_expiration_boundary():
 def test_expired_link_cannot_be_redirected():
     """An expired link must not increment its hit count."""
 
+    owner_id = create_test_owner()
+
     db = SessionLocal()
     try:
         link = ShortLink(
             code="expired-redirect",
             original_url="https://example.com",
-            owner_id="alice",
+            owner_id=owner_id,
             expires_at=datetime.now(timezone.utc) - timedelta(seconds=10),
         )
         db.add(link)
@@ -174,12 +199,14 @@ def test_expired_link_cannot_be_redirected():
 def test_deleted_link_cannot_be_retrieved():
     """A deleted link must no longer be available."""
 
+    owner_id = create_test_owner()
+
     db = SessionLocal()
     try:
         create_link(
             db,
             "https://example.com",
-            "alice",
+            owner_id,
             custom_code="deleted-test",
         )
 
@@ -197,12 +224,14 @@ def test_concurrent_delete_and_redirect():
 
     from app.service import delete_link
 
+    owner_id = create_test_owner()
+
     db = SessionLocal()
     try:
         create_link(
             db,
             "https://example.com",
-            "alice",
+            owner_id,
             custom_code="delete-race",
         )
     finally:
@@ -225,7 +254,7 @@ def test_concurrent_delete_and_redirect():
         session = SessionLocal()
         try:
             barrier.wait(timeout=5)
-            delete_link(session, "delete-race", "alice")
+            delete_link(session, "delete-race", owner_id)
             return "deleted"
         finally:
             session.close()
@@ -253,6 +282,8 @@ def test_redirect_expiration_is_checked_atomically(monkeypatch):
 
     import app.service as service
 
+    owner_id = create_test_owner()
+
     expiry = datetime(
         2026, 12, 12, 12, 0, 0,
         tzinfo=timezone.utc,
@@ -264,7 +295,7 @@ def test_redirect_expiration_is_checked_atomically(monkeypatch):
             ShortLink(
                 code="atomic-expiry",
                 original_url="https://example.com",
-                owner_id="alice",
+                owner_id=owner_id,
                 expires_at=expiry,
             )
         )
@@ -290,4 +321,3 @@ def test_redirect_expiration_is_checked_atomically(monkeypatch):
         assert link.hit_count == 0
     finally:
         db.close()
-

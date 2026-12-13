@@ -7,6 +7,7 @@ from pydantic import (
     ConfigDict,
     Field,
     HttpUrl,
+    EmailStr,
     field_validator,
 )
 
@@ -104,3 +105,35 @@ class StatsResponse(BaseModel):
     active_links: int
     expired_links: int
     total_hits: int
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserRegister(BaseModel):
+    email: EmailStr
+    password: str = Field(
+        min_length=12,
+        max_length=128,
+    )
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    email: EmailStr
+    created_at: datetime

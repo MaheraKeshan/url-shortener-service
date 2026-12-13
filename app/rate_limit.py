@@ -10,9 +10,10 @@ from fastapi import HTTPException, Request
 from .config import (
     CREATE_RATE_LIMIT,
     REDIRECT_RATE_LIMIT,
+    LOGIN_RATE_LIMIT,
+    REGISTER_RATE_LIMIT,
     RATE_LIMIT_WINDOW_SECONDS,
 )
-
 
 _requests = defaultdict(deque)
 _lock = threading.Lock()
@@ -98,5 +99,21 @@ def limit_redirect(request: Request):
     check_rate_limit(
         f"redirect:{client_ip(request)}",
         REDIRECT_RATE_LIMIT,
+        RATE_LIMIT_WINDOW_SECONDS,
+    )
+
+
+def limit_login(request: Request):
+    check_rate_limit(
+        f"login:{client_ip(request)}",
+        LOGIN_RATE_LIMIT,
+        RATE_LIMIT_WINDOW_SECONDS,
+    )
+
+
+def limit_registration(request: Request):
+    check_rate_limit(
+        f"register:{client_ip(request)}",
+        REGISTER_RATE_LIMIT,
         RATE_LIMIT_WINDOW_SECONDS,
     )

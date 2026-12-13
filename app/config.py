@@ -1,5 +1,8 @@
 
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 DATABASE_URL = os.getenv(
@@ -34,8 +37,19 @@ def get_code_length():
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL cannot be empty")
 
-if not BASE_URL.startswith(("http://", "https://")):
-    raise ValueError("BASE_URL must use HTTP or HTTPS")
+from urllib.parse import urlparse
+
+parsed_base_url = urlparse(BASE_URL)
+
+if (
+    parsed_base_url.scheme not in ("http", "https")
+    or not parsed_base_url.hostname
+    or parsed_base_url.username
+    or parsed_base_url.password
+    or parsed_base_url.query
+    or parsed_base_url.fragment
+):
+    raise ValueError("BASE_URL must be a valid HTTP or HTTPS URL")
 
 CODE_LENGTH = get_code_length()
 
@@ -65,6 +79,29 @@ REDIRECT_RATE_LIMIT = get_positive_int(
     "REDIRECT_RATE_LIMIT", 120
 )
 
+LOGIN_RATE_LIMIT = get_positive_int(
+    "LOGIN_RATE_LIMIT", 5
+)
+
+REGISTER_RATE_LIMIT = get_positive_int(
+    "REGISTER_RATE_LIMIT", 5
+)
+
 RATE_LIMIT_WINDOW_SECONDS = get_positive_int(
     "RATE_LIMIT_WINDOW_SECONDS", 60
+)
+
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "").strip()
+
+if len(JWT_SECRET_KEY) < 32:
+    raise ValueError(
+        "JWT_SECRET_KEY must contain at least 32 characters"
+    )
+
+JWT_ALGORITHM = "HS256"
+
+ACCESS_TOKEN_EXPIRE_MINUTES = get_positive_int(
+    "ACCESS_TOKEN_EXPIRE_MINUTES",
+    30,
+    maximum=1440,
 )
