@@ -1,23 +1,18 @@
 
 import pytest
-from datetime import datetime, timedelta, timezone
-
-from app.database import SessionLocal
-from app.models import ShortLink
-
-OWNER = {"X-Owner-ID": "alice"}
-OTHER_OWNER = {"X-Owner-ID": "bob"}
 
 
-def test_create_response_contract(client):
+def test_create_response_contract(client, auth_headers):
     response = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": "https://example.com"},
     )
 
     assert response.status_code == 201
-    assert response.headers["content-type"].startswith("application/json")
+    assert response.headers["content-type"].startswith(
+        "application/json"
+    )
 
     data = response.json()
 
@@ -35,16 +30,23 @@ def test_create_response_contract(client):
     assert data["code"] in data["short_url"]
 
 
-def test_metadata_response_contract(client):
-    created = client.post(
+def test_metadata_response_contract(
+    client,
+    auth_headers,
+    registered_user,
+):
+    created_response = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": "https://example.com"},
-    ).json()
+    )
+
+    assert created_response.status_code == 201
+    created = created_response.json()
 
     response = client.get(
         f"/api/links/{created['code']}",
-        headers=OWNER,
+        headers=auth_headers,
     )
 
     assert response.status_code == 200
@@ -60,29 +62,29 @@ def test_metadata_response_contract(client):
         "hit_count",
     }
 
-    assert data["owner_id"] == "alice"
+    assert data["owner_id"] == registered_user["id"]
 
 
-def test_delete_response_contract(client):
+def test_delete_response_contract(client, auth_headers):
     created = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": "https://example.com"},
     ).json()
 
     response = client.delete(
         f"/api/links/{created['code']}",
-        headers=OWNER,
+        headers=auth_headers,
     )
 
     assert response.status_code == 204
     assert response.content == b""
 
 
-def test_not_found_error_contract(client):
+def test_not_found_error_contract(client, auth_headers):
     response = client.get(
         "/api/links/unknown-code",
-        headers=OWNER,
+        headers=auth_headers,
     )
 
     assert response.status_code == 404
@@ -91,16 +93,20 @@ def test_not_found_error_contract(client):
     }
 
 
-def test_forbidden_error_contract(client):
+def test_forbidden_error_contract(
+    client,
+    auth_headers,
+    other_auth_headers,
+):
     created = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": "https://example.com"},
     ).json()
 
     response = client.get(
         f"/api/links/{created['code']}",
-        headers=OTHER_OWNER,
+        headers=other_auth_headers,
     )
 
     assert response.status_code == 403
@@ -109,36 +115,47 @@ def test_forbidden_error_contract(client):
     }
 
 
-def test_conflict_error_contract(client):
+def test_conflict_error_contract(client, auth_headers):
     payload = {
         "url": "https://example.com",
         "custom_code": "contract-test",
     }
 
-    client.post("/api/links", headers=OWNER, json=payload)
-
-    response = client.post(
+    first = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json=payload,
     )
 
+    response = client.post(
+        "/api/links",
+        headers=auth_headers,
+        json=payload,
+    )
+
+    assert first.status_code == 201
     assert response.status_code == 409
     assert response.json() == {
         "detail": "Short code is already in use"
     }
 
 
-def test_statistics_response_contract(client):
+def test_statistics_response_contract(client, auth_headers):
     created = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": "https://example.com"},
     ).json()
 
-    client.get(f"/{created['code']}", follow_redirects=False)
+    client.get(
+        f"/{created['code']}",
+        follow_redirects=False,
+    )
 
-    response = client.get("/api/stats", headers=OWNER)
+    response = client.get(
+        "/api/stats",
+        headers=auth_headers,
+    )
 
     assert response.status_code == 200
     assert response.json() == {
@@ -157,10 +174,10 @@ def test_statistics_response_contract(client):
         "https://8.8.8.8",
     ],
 )
-def test_public_urls_are_accepted(client, url):
+def test_public_urls_are_accepted(client, auth_headers, url):
     response = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": url},
     )
 
@@ -176,10 +193,10 @@ def test_public_urls_are_accepted(client, url):
         "http://internal-service.local",
     ],
 )
-def test_internal_urls_are_rejected(client, url):
+def test_internal_urls_are_rejected(client, auth_headers, url):
     response = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": url},
     )
 
@@ -193,10 +210,14 @@ def test_internal_urls_are_rejected(client, url):
         "http://user:password@internal-service.local",
     ],
 )
-def test_urls_with_embedded_credentials_are_rejected(client, url):
+def test_urls_with_embedded_credentials_are_rejected(
+    client,
+    auth_headers,
+    url,
+):
     response = client.post(
         "/api/links",
-        headers=OWNER,
+        headers=auth_headers,
         json={"url": url},
     )
 
