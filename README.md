@@ -1,45 +1,130 @@
 # URL Shortener Service
 
-A complete FastAPI + SQLAlchemy + SQLite backend for shortening URLs.
+A URL shortening REST API built with **FastAPI, SQLAlchemy, and SQLite**. Supports custom short codes, link expiration, ownership-based management, usage statistics, and rate limiting.
+
+## Features
+
+- Create short links with randomly generated or custom codes.
+- Redirect users to original destinations.
+- Set optional link expiration (TTL).
+- Retrieve link metadata.
+- Delete links with ownership checks.
+- Track redirect hits and usage statistics.
+- Validate destination URLs.
+- Prevent duplicate short codes using database constraints.
+- Apply configurable rate limits to link creation and redirects.
+- Handle concurrent redirect requests with atomic hit counting.
+
+## Technology Stack
+
+- Python 3.14
+- FastAPI
+- SQLAlchemy
+- Pydantic
+- SQLite
+- Pytest
 
 ## Requirements
+
 - Python 3.10+
 - pip
 
-## Setup
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/MaheraKeshan/url-shortener-service.git
+cd url-shortener-service
+```
+
+Create and activate a virtual environment:
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS/Linux**
 
 ```bash
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
 source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+Create your environment file:
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS/Linux**
+
+```bash
 cp .env.example .env
+```
+
+Start the development server:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-API docs: http://localhost:8000/docs  
-Health: http://localhost:8000/health
+API documentation:
 
-## Authentication / ownership model
-This starter uses an `X-Owner-ID` request header as a simple identity boundary for demonstrating ownership. It is **not production authentication**. Replace it with verified user identity from JWT/session middleware before deployment. Never trust a client-supplied owner ID in a public production API.
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
+- Health check: http://localhost:8000/health
 
-## API contract
+## Environment Variables
 
-All error responses use FastAPI's JSON shape: `{"detail":"..."}`.
+| Variable | Default | Description |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./url_shortener.db` | Database connection URL |
+| `BASE_URL` | `http://localhost:8000` | Base URL used to generate short links |
+| `CODE_LENGTH` | `7` | Length of randomly generated codes |
+| `CREATE_RATE_LIMIT` | `10` | Maximum link creation requests per window |
+| `REDIRECT_RATE_LIMIT` | `120` | Maximum redirect requests per window |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window duration |
 
-| Method | Route | Purpose | Success |
+## API Endpoints
+
+All error responses use FastAPI's standard JSON format:
+
+```json
+{
+  "detail": "Error description"
+}
+```
+
+| Method | Endpoint | Description | Success |
 |---|---|---|---|
-| POST | `/api/links` | Create a link | `201` |
-| GET | `/{code}` | Redirect to original URL | `307` |
-| GET | `/api/links/{code}` | Owner-only metadata | `200` |
-| DELETE | `/api/links/{code}` | Owner-only deletion | `204` |
-| GET | `/api/stats` | Owner aggregate statistics | `200` |
-| GET | `/health` | Health check | `200` |
+| POST | `/api/links` | Create a short link | 201 |
+| GET | `/{code}` | Redirect to original URL | 307 |
+| GET | `/api/links/{code}` | Retrieve link metadata | 200 |
+| DELETE | `/api/links/{code}` | Delete a short link | 204 |
+| GET | `/api/stats` | Retrieve owner statistics | 200 |
+| GET | `/health` | Health check | 200 |
 
-### Create request
-Header: `X-Owner-ID: alice`
+### Create a Short Link
+
+**Request**
+
+```http
+POST /api/links
+X-Owner-ID: alice
+Content-Type: application/json
+```
 
 ```json
 {
@@ -49,9 +134,19 @@ Header: `X-Owner-ID: alice`
 }
 ```
 
-`custom_code` and `ttl_seconds` are optional. Codes must be 3–32 characters and contain only letters, digits, `_` or `-`. TTL must be between 1 second and 365 days. Only HTTP(S) URLs are accepted by `HttpUrl`.
+`custom_code` and `ttl_seconds` are optional.
 
-### Create response (`201`)
+- Custom codes must contain 3–32 letters, digits, underscores, or hyphens.
+- TTL must be between 1 second and 365 days.
+- Only HTTP and HTTPS destination URLs are accepted.
+- Embedded URL credentials are rejected.
+- Localhost, private/non-public IP addresses, and `.localhost` and `.local` hostnames are rejected.
+- Reserved short codes cannot be used.
+
+### Create Response
+
+**Status:** `201 Created`
+
 ```json
 {
   "code": "my-article",
@@ -63,10 +158,24 @@ Header: `X-Owner-ID: alice`
 }
 ```
 
-### Metadata response (`200`)
-Returns `code`, `original_url`, `owner_id`, `created_at`, `expires_at`, and `hit_count`.
+### Link Metadata
 
-### Statistics response (`200`)
+**Endpoint:** `GET /api/links/{code}`
+
+Returns the code, original URL, owner ID, creation date, expiration date, and hit count.
+
+### Delete a Link
+
+**Endpoint:** `DELETE /api/links/{code}`
+
+Only the link owner can delete the link.
+
+### Statistics
+
+**Endpoint:** `GET /api/stats`
+
+Example response:
+
 ```json
 {
   "total_links": 4,
@@ -76,33 +185,66 @@ Returns `code`, `original_url`, `owner_id`, `created_at`, `expires_at`, and `hit
 }
 ```
 
-## Status codes
-- `201`: link created
-- `204`: link deleted
-- `307`: temporary redirect
-- `400`: invalid owner header
-- `403`: caller does not own the link
-- `404`: code does not exist
-- `409`: custom code conflict / generated-code allocation failure
-- `410`: link expired
-- `422`: request validation failure
+## Status Codes
 
-## Consistency and concurrency
-- `code` has a database-level unique constraint. Custom-code races are resolved by the database constraint, not a prior existence check.
-- Generated-code creation retries after unique-key collisions.
-- Hit counting uses one SQL expression (`hit_count = hit_count + 1`) rather than a read/modify/write in application memory, preventing lost increments between concurrent requests.
-- SQLite connections disable the single-thread check and configure a busy timeout. SQLite serializes writers; for high write throughput, move to PostgreSQL and retain atomic SQL updates.
-- TTL is enforced when a code is accessed. Expired rows remain stored and are counted as expired; this implementation does not physically purge them. A periodic cleanup job can be added if physical deletion is required.
+| Status | Meaning |
+|---|---|
+| 201 | Link created |
+| 204 | Link deleted |
+| 307 | Temporary redirect |
+| 400 | Invalid owner header |
+| 403 | Ownership permission denied |
+| 404 | Short link not found |
+| 409 | Short code conflict |
+| 410 | Link expired |
+| 422 | Request validation failed |
 
-## Run tests
+## Consistency and Concurrency
+
+- Short codes have a database-level unique constraint.
+- Generated short codes are retried when collisions occur.
+- Custom-code conflicts are handled through database constraints.
+- Redirect hit counting uses an atomic SQL update to avoid lost increments.
+- SQLite connections use a busy timeout and support multithreaded application access.
+- Expired links return `410 Gone` but remain in the database.
+- A cleanup job can be introduced if physical deletion of expired links is required.
+
+## Rate Limiting
+
+The service includes configurable rate limits for:
+
+- Link creation.
+- Redirect requests.
+
+The current implementation uses in-memory rate limiting. Limits are local to the running application process and are reset when the process restarts. A shared backend such as Redis would be needed for consistent rate limiting across multiple application instances.
+
+## Running Tests
+
+Run the complete test suite:
+
 ```bash
-pytest -q
+python -m pytest -v
 ```
 
-## Production hardening checklist
-- Replace `X-Owner-ID` with authenticated identity (JWT/OAuth/session).
-- Use HTTPS and set `BASE_URL` to the public domain.
-- Use Alembic migrations instead of `create_all`.
-- Add rate limiting, request logging, abuse detection, and monitoring.
-- Consider PostgreSQL for concurrent production workloads.
-- Define whether stats should include deleted/expired links and whether redirects should be cached.
+Or use the concise output:
+
+```bash
+python -m pytest -q
+```
+
+Latest local test result: **68 passed**.
+
+## Security and Production Considerations
+
+- `X-Owner-ID` is a demonstration ownership mechanism, not production authentication. Replace it with verified JWT, OAuth, or session-based identity.
+- Destination URL validation rejects common local and non-public address forms, but does not perform DNS resolution checks. It should not be treated as a complete destination-security guarantee.
+- Use HTTPS and configure `BASE_URL` with your public domain.
+- Use Alembic migrations instead of relying on `create_all` for production schema management.
+- Use a shared rate-limiting backend when running multiple application instances.
+- Consider PostgreSQL for higher-concurrency production workloads.
+- Add structured logging, monitoring, abuse detection, and operational backups.
+- Define retention policies for expired and deleted links.
+
+## License
+
+Add your chosen open-source license before distributing the project.

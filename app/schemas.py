@@ -1,11 +1,12 @@
 
+import ipaddress
 from datetime import datetime
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    AnyHttpUrl,
+    HttpUrl,
     field_validator,
 )
 
@@ -18,17 +19,8 @@ RESERVED_CODES = {
 
 
 class LinkCreate(BaseModel):
-    url: AnyHttpUrl
+    url: HttpUrl
 
-    @field_validator("url")
-    @classmethod
-    def validate_url(cls, value):
-        if value.username is not None or value.password is not None:
-            raise ValueError(
-                "URLs must not contain embedded credentials"
-            )
-
-        return value
     custom_code: str | None = Field(
         default=None,
         min_length=3,
@@ -41,6 +33,42 @@ class LinkCreate(BaseModel):
         gt=0,
         le=31536000,
     )
+
+    @field_validator("url")
+    @classmethod
+    def validate_destination_url(cls, value):
+        # Reject embedded credentials.
+        if value.username is not None or value.password is not None:
+            raise ValueError(
+                "URLs must not contain embedded credentials"
+            )
+
+        # Normalize hostname.
+        hostname = value.host.lower().rstrip(".").strip("[]")
+
+        # Reject localhost and local network hostnames.
+        if (
+            hostname == "localhost"
+            or hostname.endswith(".localhost")
+            or hostname.endswith(".local")
+        ):
+            raise ValueError(
+                "Local network destinations are not allowed"
+            )
+
+        # Reject non-public IP addresses.
+        try:
+            ip = ipaddress.ip_address(hostname)
+        except ValueError:
+            ip = None
+
+        if ip is not None and not ip.is_global:
+            raise ValueError(
+                "Private, reserved and non-public IP destinations "
+                "are not allowed"
+            )
+
+        return value
 
     @field_validator("custom_code")
     @classmethod

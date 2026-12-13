@@ -1,3 +1,4 @@
+
 import pytest
 from datetime import datetime, timedelta, timezone
 
@@ -146,17 +147,17 @@ def test_statistics_response_contract(client):
         "expired_links": 0,
         "total_hits": 1,
     }
+
+
 @pytest.mark.parametrize(
     "url",
     [
         "https://example.com",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://192.168.1.10:8080",
-        "http://internal-service.local",
+        "http://example.com",
+        "https://8.8.8.8",
     ],
 )
-def test_internal_and_public_urls_are_accepted(client, url):
+def test_public_urls_are_accepted(client, url):
     response = client.post(
         "/api/links",
         headers=OWNER,
@@ -164,6 +165,25 @@ def test_internal_and_public_urls_are_accepted(client, url):
     )
 
     assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://192.168.1.10:8080",
+        "http://internal-service.local",
+    ],
+)
+def test_internal_urls_are_rejected(client, url):
+    response = client.post(
+        "/api/links",
+        headers=OWNER,
+        json={"url": url},
+    )
+
+    assert response.status_code == 422
 
 
 @pytest.mark.parametrize(
