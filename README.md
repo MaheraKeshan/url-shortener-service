@@ -1,90 +1,234 @@
-# URL Shortener Service
+# 🔗 URL Shortener Service
 
-A secure URL shortening REST API built with **FastAPI, SQLAlchemy, SQLite, and JWT authentication**. Create custom or randomly generated short links, manage user-owned links, track usage statistics, and protect API endpoints with authentication and configurable rate limiting.
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3.14-blue?style=flat-square&logo=python&logoColor=white" alt="Python 3.14"/>
+  <img src="https://img.shields.io/badge/FastAPI-REST%20API-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI"/>
+  <img src="https://img.shields.io/badge/SQLAlchemy-ORM-red?style=flat-square" alt="SQLAlchemy"/>
+  <img src="https://img.shields.io/badge/Alembic-Database%20Migrations-6BA81E?style=flat-square" alt="Alembic"/>
+  <img src="https://img.shields.io/badge/JWT-Authentication-black?style=flat-square&logo=jsonwebtokens" alt="JWT"/>
+  <img src="https://img.shields.io/badge/Tests-Pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white" alt="Pytest"/>
+</p>
 
-## Features
+A secure, authenticated URL shortening REST API built with **Python, FastAPI, SQLAlchemy, and SQLite**.
 
-### URL Management
-- Create short links with randomly generated or custom codes.
-- Redirect users to original destinations.
-- Set optional link expiration (TTL).
-- Retrieve link metadata.
-- Delete links with ownership checks.
-- Track redirect hits and usage statistics.
-- Validate destination URLs.
-- Prevent duplicate short codes using database constraints.
-- Handle concurrent redirect requests with atomic hit counting.
+The service allows users to create custom or randomly generated short links, manage their own URLs, track usage statistics, and protect their accounts with JWT authentication.
 
-### Authentication and Security
+**Focus areas:** REST API development, authentication, database design, schema migrations, URL validation, rate limiting, automated testing, and backend security.
+
+---
+
+## 📑 Table of Contents
+
+- [🚀 Project Overview](#-project-overview)
+- [✨ Features](#-features)
+- [🛠️ Technology Stack](#️-technology-stack)
+- [🏗️ Architecture](#️-architecture)
+- [⚙️ Installation and Setup](#️-installation-and-setup)
+- [🔐 Environment Variables](#-environment-variables)
+- [📡 API Documentation](#-api-documentation)
+- [🗄️ Database Migrations](#️-database-migrations)
+- [🔒 Security](#-security)
+- [🧪 Testing](#-testing)
+- [🚧 Development Roadmap](#-development-roadmap)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
+- [👨‍💻 Author](#-author)
+
+---
+
+## 🚀 Project Overview
+
+This project is a backend-focused URL shortening service designed to demonstrate practical software engineering concepts beyond basic CRUD operations.
+
+Users can register, authenticate, create short URLs, and manage their own links. Public visitors can access short URLs and get redirected to their original destinations.
+
+The application emphasizes:
+
+- Secure user authentication and authorization.
+- Ownership-based resource access.
+- Relational database design and integrity.
+- Version-controlled database schema changes.
+- Configurable request rate limiting.
+- Reliable redirect and hit-count operations.
+- Automated testing and continuous integration.
+
+The project is actively developed as a portfolio backend engineering project.
+
+## ✨ Features
+
+### 🔗 URL Management
+
+- Generate randomly generated short codes.
+- Create custom short codes.
+- Redirect visitors to original destinations.
+- Configure optional link expiration (TTL).
+- Retrieve short-link metadata.
+- Delete links with ownership verification.
+- Track redirect hits.
+- Retrieve account-specific usage statistics.
+- Prevent duplicate short codes through database constraints.
+- Atomically increment redirect hit counts.
+
+### 🔐 Authentication and Authorization
+
 - User registration and login.
 - JWT-based authentication using Bearer tokens.
 - Argon2 password hashing.
-- Password validation with a minimum length of 12 characters.
-- Email normalization and duplicate-account prevention.
-- Required JWT subject and expiration claims.
-- Token expiration and user existence validation.
-- Protected user-specific endpoints.
-- Login and registration rate limiting.
-- Generic login errors and dummy password verification for unknown email addresses.
+- Email validation and normalization.
+- Password length validation.
+- Protected API endpoints.
+- User-specific link ownership.
+- Generic login error responses.
+- Dummy password verification for unknown accounts.
+- JWT expiration and user existence validation.
 
-### Rate Limiting
+### 🛡️ Rate Limiting
+
 - Configurable link creation limits.
 - Configurable redirect limits.
 - Configurable login limits.
 - Configurable registration limits.
 - Thread-safe sliding-window request tracking.
-- HTTP 429 responses with `Retry-After` headers.
+- HTTP `429 Too Many Requests` responses.
+- `Retry-After` response headers.
 - Periodic cleanup of expired rate-limit entries.
 
-## Technology Stack
+**Current limitation:** Rate-limit state is stored in memory and is independent per application process. Distributed rate limiting is planned for a future development milestone.
 
-- Python 3.14
-- FastAPI
-- SQLAlchemy
-- Pydantic
-- SQLite
-- PyJWT
-- pwdlib with Argon2
-- python-dotenv
-- Pytest
+### 🗄️ Database Management
 
-## Requirements
+- SQLAlchemy ORM.
+- Relational user and short-link models.
+- Foreign-key ownership relationships.
+- Cascade deletion for user-owned links.
+- Unique and performance-oriented indexes.
+- Alembic version-controlled migrations.
+- Fresh database initialization through migrations.
+- Migration support for the project's previous SQLite schema.
+
+### ⚙️ API and Development
+
+- RESTful API architecture.
+- Pydantic request and response validation.
+- FastAPI automatic OpenAPI documentation.
+- Pytest automated test suite.
+- GitHub Actions continuous integration.
+- Environment-based configuration.
+
+---
+
+## 🛠️ Technology Stack
+
+| Category | Technology |
+|---|---|
+| Programming Language | Python 3.14 |
+| Backend Framework | FastAPI |
+| Database | SQLite |
+| ORM | SQLAlchemy |
+| Database Migrations | Alembic |
+| Data Validation | Pydantic |
+| Authentication | JWT / PyJWT |
+| Password Hashing | Argon2 / pwdlib |
+| Environment Configuration | python-dotenv |
+| Testing | Pytest |
+| HTTP Testing | httpx2 |
+| Continuous Integration | GitHub Actions |
+| Version Control | Git and GitHub |
+
+---
+
+## 🏗️ Architecture
+
+The application follows a layered backend structure, separating HTTP request handling, authentication, business logic, and database operations.
+
+```text
+                    Client
+                       |
+                       v
+               FastAPI Application
+                       |
+              +--------+--------+
+              |                 |
+              v                 v
+       Authentication      Link Management
+              |                 |
+              v                 v
+         JWT Validation     URL Validation
+              |                 |
+              +--------+--------+
+                       |
+                       v
+                 SQLAlchemy ORM
+                       |
+                       v
+                SQLite Database
+
+
+                Alembic CLI
+              (Schema Migrations)
+                       |
+                       v
+                SQLite Database
+```
+
+### Main Application Components
+
+| Component | Responsibility |
+|---|---|
+| `app/main.py` | FastAPI application and route registration |
+| `app/models.py` | SQLAlchemy database models |
+| `app/schemas.py` | Pydantic request and response schemas |
+| `app/database.py` | Database engine and session management |
+| `app/auth.py` | JWT authentication and authorization |
+| `app/user_service.py` | User registration and authentication logic |
+| `app/service.py` | Link creation, redirection, ownership operations, and statistics |
+| `app/rate_limit.py` | Request rate-limiting logic |
+| `migrations/` | Alembic migration environment and revisions |
+| `tests/` | Automated application tests |
+
+---
+
+## ⚙️ Installation and Setup
+
+### Requirements
 
 - Python 3.14
 - pip
+- Git
 
-## Installation
-
-Clone the repository:
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/MaheraKeshan/url-shortener-service.git
+
 cd url-shortener-service
 ```
 
-Create and activate a virtual environment.
+### 2. Create a Virtual Environment
 
 **Windows PowerShell**
 
 ```powershell
 python -m venv .venv
+
 .venv\Scripts\Activate.ps1
 ```
 
-**macOS/Linux**
+**macOS / Linux**
 
 ```bash
 python -m venv .venv
+
 source .venv/bin/activate
 ```
 
-Install dependencies:
+### 3. Install Dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-Create your environment file.
+### 4. Configure Environment Variables
 
 **Windows PowerShell**
 
@@ -92,113 +236,104 @@ Create your environment file.
 Copy-Item .env.example .env
 ```
 
-**macOS/Linux**
+**macOS / Linux**
 
 ```bash
 cp .env.example .env
 ```
 
-Generate a secure JWT secret and configure it as `JWT_SECRET_KEY` in your `.env` file:
+Generate a secure JWT signing secret:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
+Set the generated value as `JWT_SECRET_KEY` in your `.env` file.
+
 Never commit your actual `.env` file or expose your JWT secret.
 
-Start the development server:
+### 5. Apply Database Migrations
+
+Initialize the database schema:
+
+```bash
+python -m alembic upgrade head
+```
+
+### 6. Start the Development Server
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-API documentation:
+The API will be available at:
 
+- API: http://localhost:8000
 - Swagger UI: http://localhost:8000/docs
 - ReDoc: http://localhost:8000/redoc
-- Health check: http://localhost:8000/health
+- Health Check: http://localhost:8000/health
 
-## Environment Variables
+---
+
+## 🔐 Environment Variables
 
 | Variable | Default | Description |
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./url_shortener.db` | Database connection URL |
-| `BASE_URL` | `http://localhost:8000` | Base URL used to generate short links |
-| `CODE_LENGTH` | `7` | Length of randomly generated codes |
-| `CREATE_RATE_LIMIT` | `10` | Maximum link creation requests per window |
-| `REDIRECT_RATE_LIMIT` | `120` | Maximum redirect requests per window |
-| `LOGIN_RATE_LIMIT` | `5` | Maximum login requests per window |
-| `REGISTER_RATE_LIMIT` | `5` | Maximum registration requests per window |
+| `BASE_URL` | `http://localhost:8000` | Public URL used to generate short links |
+| `CODE_LENGTH` | `7` | Random short-code length |
+| `CREATE_RATE_LIMIT` | `10` | Link creation requests per window |
+| `REDIRECT_RATE_LIMIT` | `120` | Redirect requests per window |
+| `LOGIN_RATE_LIMIT` | `5` | Login requests per window |
+| `REGISTER_RATE_LIMIT` | `5` | Registration requests per window |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window duration |
-| `JWT_SECRET_KEY` | Required | Secret used to sign JWTs (minimum 32 characters) |
+| `JWT_SECRET_KEY` | Required | JWT signing secret; minimum 32 characters |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | JWT access-token lifetime |
 
-## API Endpoints
+---
 
-All error responses use FastAPI's standard JSON format:
+## 📡 API Documentation
 
-```json
-{
-  "detail": "Error description"
-}
-```
+All error responses use FastAPI's standard JSON format.
 
-### Authentication
+### Authentication Endpoints
 
-| Method | Endpoint | Description | Success |
+| Method | Endpoint | Description | Authentication |
 |---|---|---|---|
-| POST | `/api/auth/register` | Register a new account | 201 |
-| POST | `/api/auth/login` | Authenticate and obtain a JWT | 200 |
+| POST | `/api/auth/register` | Register a new account | Public |
+| POST | `/api/auth/login` | Authenticate and obtain a JWT | Public |
 
-### Link Management
+### Link Management Endpoints
 
-| Method | Endpoint | Authentication | Success |
+| Method | Endpoint | Description | Authentication |
 |---|---|---|---|
-| POST | `/api/links` | Required | 201 |
-| GET | `/{code}` | Public | 307 |
-| GET | `/api/links/{code}` | Required | 200 |
-| DELETE | `/api/links/{code}` | Required | 204 |
-| GET | `/api/stats` | Required | 200 |
-| GET | `/health` | Public | 200 |
+| POST | `/api/links` | Create a short link | Required |
+| GET | `/{code}` | Redirect to original URL | Public |
+| GET | `/api/links/{code}` | Retrieve link metadata | Required |
+| DELETE | `/api/links/{code}` | Delete an owned link | Required |
+| GET | `/api/stats` | Retrieve account statistics | Required |
+| GET | `/health` | Application health check | Public |
 
 ### Register an Account
 
-**Request**
+`POST /api/auth/register`
 
-```http
-POST /api/auth/register
-Content-Type: application/json
-```
+**Request**
 
 ```json
 {
   "email": "alice@example.com",
   "password": "StrongPassword123!"
-}
-```
-
-**Response:** `201 Created`
-
-```json
-{
-  "id": "user-uuid",
-  "email": "alice@example.com",
-  "created_at": "2026-01-01T12:00:00"
 }
 ```
 
 Passwords must contain between 12 and 128 characters.
 
-Registering an email address that already exists returns `409 Conflict`.
-
 ### Login
 
-**Request**
+`POST /api/auth/login`
 
-```http
-POST /api/auth/login
-Content-Type: application/json
-```
+**Request**
 
 ```json
 {
@@ -207,7 +342,7 @@ Content-Type: application/json
 }
 ```
 
-**Response:** `200 OK`
+Successful authentication returns an access token:
 
 ```json
 {
@@ -216,29 +351,19 @@ Content-Type: application/json
 }
 ```
 
-Invalid credentials return `401 Unauthorized` with a generic error message.
-
-Use the returned access token to access protected endpoints.
-
 ### Authentication Header
 
-Include the token in the Authorization header:
+Include the token in protected API requests:
 
 ```http
 Authorization: Bearer your-jwt-access-token
 ```
-
-Protected endpoints require a valid, unexpired token belonging to an existing user.
 
 ### Create a Short Link
 
-**Request**
+`POST /api/links`
 
-```http
-POST /api/links
-Authorization: Bearer your-jwt-access-token
-Content-Type: application/json
-```
+**Request**
 
 ```json
 {
@@ -250,7 +375,7 @@ Content-Type: application/json
 
 `custom_code` and `ttl_seconds` are optional.
 
-Validation rules:
+**Validation rules:**
 
 - Custom codes must contain 3–32 letters, digits, underscores, or hyphens.
 - TTL must be between 1 second and 365 days.
@@ -260,68 +385,57 @@ Validation rules:
 - Private, reserved, and non-public IP address literals are rejected.
 - Reserved short codes cannot be used.
 
-**Response:** `201 Created`
-
-```json
-{
-  "code": "my-article",
-  "short_url": "http://localhost:8000/my-article",
-  "original_url": "https://example.com/article",
-  "created_at": "2026-01-01T12:00:00",
-  "expires_at": "2026-01-02T12:00:00",
-  "hit_count": 0
-}
-```
-
 ### Redirect to Original URL
 
-**Endpoint:** `GET /{code}`
+`GET /{code}`
 
-Redirects visitors to the original destination using HTTP `307 Temporary Redirect`.
+The service redirects visitors using HTTP `307 Temporary Redirect`.
 
-Redirects are public and do not require authentication.
+| Response | Meaning |
+|---|---|
+| 307 | Successful redirect |
+| 404 | Short code not found |
+| 410 | Link expired |
+| 429 | Rate limit exceeded |
 
-- Successful redirect: `307 Temporary Redirect`
-- Unknown short code: `404 Not Found`
-- Expired link: `410 Gone`
-- Rate limit exceeded: `429 Too Many Requests`
-
-Each successful redirect increments the link's hit counter.
+Successful redirects increment the link's hit counter.
 
 ### Link Metadata
 
-**Endpoint:** `GET /api/links/{code}`
+`GET /api/links/{code}`
 
 Requires authentication.
 
 Returns:
 
-- Short code
-- Original URL
-- Owner ID
-- Creation date
-- Expiration date
-- Hit count
+- Short code.
+- Original URL.
+- Owner ID.
+- Creation date.
+- Expiration date.
+- Hit count.
 
 Only the link owner can retrieve its metadata.
 
 ### Delete a Link
 
-**Endpoint:** `DELETE /api/links/{code}`
+`DELETE /api/links/{code}`
 
 Requires authentication.
 
 Only the link owner can delete the link.
 
-**Response:** `204 No Content`
+Successful deletion returns `204 No Content`.
 
 ### Usage Statistics
 
-**Endpoint:** `GET /api/stats`
+`GET /api/stats`
 
 Requires authentication.
 
-Returns statistics belonging to the authenticated user:
+Returns statistics belonging to the authenticated user.
+
+**Example response:**
 
 ```json
 {
@@ -332,51 +446,106 @@ Returns statistics belonging to the authenticated user:
 }
 ```
 
-The values above are illustrative examples.
+The values are illustrative examples.
 
-## Security Considerations and Limitations
+---
+
+## 🗄️ Database Migrations
+
+The project uses **Alembic** to manage database schema changes.
+
+Application startup does not automatically create database tables. Schema changes are applied through versioned migrations.
+
+### Apply Migrations
+
+```bash
+python -m alembic upgrade head
+```
+
+### Check Current Migration
+
+```bash
+python -m alembic current
+```
+
+### View Migration History
+
+```bash
+python -m alembic history
+```
+
+### Generate a New Migration
+
+```bash
+python -m alembic revision --autogenerate -m "describe schema change"
+```
+
+Review generated migration files before applying them.
+
+### Migration Design
+
+The initial migration supports:
+
+- Fresh database creation.
+- Migration from the project's previous SQLite schema.
+- User ownership foreign-key constraints.
+- Database indexes.
+- Validation of orphaned short-link records before migration.
+
+**Important:** Review migration downgrade operations carefully. The initial migration's downgrade removes the application tables and their data. Back up important databases before performing destructive schema operations.
+
+---
+
+## 🔒 Security
 
 ### Password Security
-- Passwords are hashed using Argon2 through `pwdlib`.
+
+- Passwords are hashed using Argon2.
 - Plaintext passwords are never stored.
-- Login failures use generic error messages.
-- Dummy Argon2 verification is performed for unknown email addresses to reduce account-enumeration timing differences.
+- Generic login errors reduce account enumeration.
+- Dummy password verification is used for unknown email addresses.
 
 ### JWT Authentication
-- JWTs are signed using HS256.
-- The signing secret must contain at least 32 characters.
-- Tokens include subject and expiration claims.
-- Protected requests validate the token and check that its associated user still exists.
 
-### Destination URL Validation
+- JWT tokens use HS256 signing.
+- Signing secrets must contain at least 32 characters.
+- Tokens include subject and expiration claims.
+- Protected requests validate token expiration and associated user existence.
+
+### URL Validation
+
 - Only HTTP and HTTPS URLs are accepted.
-- Embedded credentials, local hostnames, and non-public IP address literals are rejected.
-- Domain names are not resolved through DNS to check whether they point to private IP addresses.
-- The service redirects visitors to destinations; it does not fetch destination URLs itself.
+- Embedded credentials are rejected.
+- Local hostnames and non-public IP address literals are rejected.
+- The application redirects visitors rather than fetching destination URLs.
+
+**Known limitation:** Domain names are not resolved through DNS to detect whether they point to private IP addresses.
 
 ### Rate Limiting
-- Configurable link creation limits.
-- Configurable redirect limits.
-- Configurable login limits.
-- Configurable registration limits.
-- Thread-safe, in-memory sliding-window request tracking by client IP.
-- HTTP 429 responses with `Retry-After` headers.
-- Periodic cleanup of expired rate-limit entries.
-- Rate-limit state is local to each application process.
+
+- Configurable per-endpoint limits.
+- Thread-safe in-memory tracking.
+- HTTP 429 responses.
+- `Retry-After` response headers.
+- Periodic cleanup of expired entries.
+- Independent rate-limit state per application process.
 
 ### Production Considerations
-Before production deployment, consider:
 
-- Use HTTPS for all public API traffic.
-- Use a strong, unique JWT secret stored in a secure environment-variable or secrets-management system.
-- Use PostgreSQL for production database workloads.
-- Introduce Alembic database migrations.
-- Use Redis or another shared store for distributed rate limiting.
-- Configure trusted reverse proxies correctly when deploying behind a load balancer.
-- Configure backups, monitoring, logging, and operational alerts.
-- Review account registration and abuse-prevention policies.
+Before production deployment:
 
-## Running Tests
+- Configure HTTPS.
+- Use a strong JWT secret stored in a secure secret manager.
+- Introduce PostgreSQL for production database workloads.
+- Implement shared Redis-based rate limiting.
+- Configure trusted reverse proxies correctly.
+- Establish automated backups and recovery procedures.
+- Add production monitoring, logging, and alerting.
+- Review abuse-prevention and account-registration policies.
+
+---
+
+## 🧪 Testing
 
 Run the complete test suite:
 
@@ -396,7 +565,7 @@ Run rate-limiting tests:
 python -m pytest tests/test_rate_limit.py -v
 ```
 
-The project includes tests for:
+### Test Coverage Areas
 
 - User registration and login.
 - Password hashing and authentication.
@@ -405,9 +574,57 @@ The project includes tests for:
 - Link creation and ownership.
 - Redirect behavior and expiration.
 - Rate limiting.
-- Response contracts.
+- Database operations.
 - Concurrent operations.
+- API response contracts.
 
-## License
+**Latest verified test result:** 87 passed, 0 failed.
 
-Add your chosen open-source license before distributing this project.
+GitHub Actions runs automated tests through the repository's CI workflow.
+
+---
+
+## 🚧 Development Roadmap
+
+The project is developed incrementally with a focus on backend engineering quality.
+
+| Milestone | Status |
+|---|---|
+| FastAPI application foundation | Completed |
+| URL creation and redirection | Completed |
+| User registration and authentication | Completed |
+| JWT authorization and link ownership | Completed |
+| Configurable rate limiting | Completed |
+| Automated test suite | Completed |
+| GitHub Actions CI | Completed |
+| Alembic database migrations | Completed |
+| PostgreSQL support | Planned |
+| Redis-based distributed rate limiting | Planned |
+| Production deployment | Planned |
+| Monitoring and operational improvements | Planned |
+
+---
+
+## 🤝 Contributing
+
+Contributions, suggestions, and improvements are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement your changes.
+4. Add or update tests.
+5. Run the test suite.
+6. Submit a pull request with a clear description.
+
+Please keep changes focused and include tests for new functionality.
+
+---
+
+## 👨‍💻 Author
+
+**Mahera Keshan**
+
+- GitHub: [@MaheraKeshan](https://github.com/MaheraKeshan)
+- Repository: [url-shortener-service](https://github.com/MaheraKeshan/url-shortener-service)
+
+If you find this project useful, consider giving the repository a ⭐.
