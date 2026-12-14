@@ -6,14 +6,16 @@
   <img src="https://img.shields.io/badge/SQLAlchemy-ORM-red?style=flat-square" alt="SQLAlchemy"/>
   <img src="https://img.shields.io/badge/Alembic-Database%20Migrations-6BA81E?style=flat-square" alt="Alembic"/>
   <img src="https://img.shields.io/badge/JWT-Authentication-black?style=flat-square&logo=jsonwebtokens" alt="JWT"/>
+  <img src="https://img.shields.io/badge/PostgreSQL-Supported-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
+  <img src="https://img.shields.io/badge/SQLite-Supported-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite"/>
   <img src="https://img.shields.io/badge/Tests-Pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white" alt="Pytest"/>
 </p>
 
-A secure, authenticated URL shortening REST API built with **Python, FastAPI, SQLAlchemy, and SQLite**.
+A secure, authenticated URL shortening REST API built with **Python, FastAPI, SQLAlchemy, and support for both SQLite and PostgreSQL**.
 
 The service allows users to create custom or randomly generated short links, manage their own URLs, track usage statistics, and protect their accounts with JWT authentication.
 
-**Focus areas:** REST API development, authentication, database design, schema migrations, URL validation, rate limiting, automated testing, and backend security.
+**Focus areas:** REST API development, authentication, database design, schema migrations, URL validation, rate limiting, automated testing, database integration, and backend security.
 
 ---
 
@@ -47,6 +49,7 @@ The application emphasizes:
 - Secure user authentication and authorization.
 - Ownership-based resource access.
 - Relational database design and integrity.
+- Support for SQLite and PostgreSQL.
 - Version-controlled database schema changes.
 - Configurable request rate limiting.
 - Reliable redirect and hit-count operations.
@@ -98,6 +101,8 @@ The project is actively developed as a portfolio backend engineering project.
 ### 🗄️ Database Management
 
 - SQLAlchemy ORM.
+- SQLite and PostgreSQL database support.
+- Configurable database connection through environment variables.
 - Relational user and short-link models.
 - Foreign-key ownership relationships.
 - Cascade deletion for user-owned links.
@@ -105,6 +110,7 @@ The project is actively developed as a portfolio backend engineering project.
 - Alembic version-controlled migrations.
 - Fresh database initialization through migrations.
 - Migration support for the project's previous SQLite schema.
+- PostgreSQL-specific integration tests.
 
 ### ⚙️ API and Development
 
@@ -123,7 +129,8 @@ The project is actively developed as a portfolio backend engineering project.
 |---|---|
 | Programming Language | Python 3.14 |
 | Backend Framework | FastAPI |
-| Database | SQLite |
+| Databases | SQLite, PostgreSQL |
+| PostgreSQL Driver | Psycopg 3 |
 | ORM | SQLAlchemy |
 | Database Migrations | Alembic |
 | Data Validation | Pydantic |
@@ -142,34 +149,37 @@ The project is actively developed as a portfolio backend engineering project.
 The application follows a layered backend structure, separating HTTP request handling, authentication, business logic, and database operations.
 
 ```text
-                    Client
-                       |
-                       v
-               FastAPI Application
-                       |
-              +--------+--------+
-              |                 |
-              v                 v
-       Authentication      Link Management
-              |                 |
-              v                 v
-         JWT Validation     URL Validation
-              |                 |
-              +--------+--------+
-                       |
-                       v
-                 SQLAlchemy ORM
-                       |
-                       v
-                SQLite Database
-
-
-                Alembic CLI
-              (Schema Migrations)
-                       |
-                       v
-                SQLite Database
+                       Client
+                          |
+                          v
+                 FastAPI Application
+                          |
+                +---------+---------+
+                |                   |
+                v                   v
+          Authentication      Link Management
+                |                   |
+                v                   v
+           JWT Validation      URL Validation
+                |                   |
+                +---------+---------+
+                          |
+                          v
+                    SQLAlchemy ORM
+                          |
+                 +--------+--------+
+                 |                 |
+                 v                 v
+              SQLite           PostgreSQL
+                 ^                 ^
+                 |                 |
+                 +--------+--------+
+                          |
+                     Alembic CLI
+                  (Schema Migrations)
 ```
+
+The database backend is selected through the `DATABASE_URL` environment variable. Application models and business logic are shared across both database engines.
 
 ### Main Application Components
 
@@ -184,7 +194,7 @@ The application follows a layered backend structure, separating HTTP request han
 | `app/service.py` | Link creation, redirection, ownership operations, and statistics |
 | `app/rate_limit.py` | Request rate-limiting logic |
 | `migrations/` | Alembic migration environment and revisions |
-| `tests/` | Automated application tests |
+| `tests/` | Automated application and database integration tests |
 
 ---
 
@@ -195,6 +205,10 @@ The application follows a layered backend structure, separating HTTP request han
 - Python 3.14
 - pip
 - Git
+
+For PostgreSQL:
+- PostgreSQL database server.
+- PostgreSQL credentials and an accessible database.
 
 ### 1. Clone the Repository
 
@@ -242,6 +256,22 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
+By default, the project uses SQLite. To use PostgreSQL, update `DATABASE_URL` in your `.env` file with your PostgreSQL connection string.
+
+**SQLite example:**
+
+```dotenv
+DATABASE_URL=sqlite:///./url_shortener.db
+```
+
+**PostgreSQL example:**
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://username:password@localhost:5432/url_shortener
+```
+
+Replace the example credentials and connection details with your actual PostgreSQL configuration. URL-encode special characters in the password.
+
 Generate a secure JWT signing secret:
 
 ```bash
@@ -250,7 +280,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Set the generated value as `JWT_SECRET_KEY` in your `.env` file.
 
-Never commit your actual `.env` file or expose your JWT secret.
+Never commit your actual `.env` file or expose your database credentials or JWT secret.
 
 ### 5. Apply Database Migrations
 
@@ -259,6 +289,8 @@ Initialize the database schema:
 ```bash
 python -m alembic upgrade head
 ```
+
+Alembic applies migrations to the database selected by `DATABASE_URL`.
 
 ### 6. Start the Development Server
 
@@ -279,7 +311,7 @@ The API will be available at:
 
 | Variable | Default | Description |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///./url_shortener.db` | Database connection URL |
+| `DATABASE_URL` | `sqlite:///./url_shortener.db` | SQLite or PostgreSQL database connection URL |
 | `BASE_URL` | `http://localhost:8000` | Public URL used to generate short links |
 | `CODE_LENGTH` | `7` | Random short-code length |
 | `CREATE_RATE_LIMIT` | `10` | Link creation requests per window |
@@ -289,6 +321,8 @@ The API will be available at:
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window duration |
 | `JWT_SECRET_KEY` | Required | JWT signing secret; minimum 32 characters |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | JWT access-token lifetime |
+
+The PostgreSQL integration tests additionally use `POSTGRES_TEST_DATABASE_URL` to connect to a separate test database. This variable is only needed when running those integration tests.
 
 ---
 
@@ -492,6 +526,8 @@ The initial migration supports:
 - Database indexes.
 - Validation of orphaned short-link records before migration.
 
+Migrations are applied to the database configured through `DATABASE_URL`, allowing the application to use either SQLite or PostgreSQL.
+
 **Important:** Review migration downgrade operations carefully. The initial migration's downgrade removes the application tables and their data. Back up important databases before performing destructive schema operations.
 
 ---
@@ -536,7 +572,7 @@ Before production deployment:
 
 - Configure HTTPS.
 - Use a strong JWT secret stored in a secure secret manager.
-- Introduce PostgreSQL for production database workloads.
+- Select and configure an appropriate production database, such as PostgreSQL.
 - Implement shared Redis-based rate limiting.
 - Configure trusted reverse proxies correctly.
 - Establish automated backups and recovery procedures.
@@ -565,6 +601,27 @@ Run rate-limiting tests:
 python -m pytest tests/test_rate_limit.py -v
 ```
 
+### PostgreSQL Integration Tests
+
+The PostgreSQL integration tests require a separate PostgreSQL test database.
+
+Set `POSTGRES_TEST_DATABASE_URL` to the connection string for the local `url_shortener_test` database, then run:
+
+```powershell
+python -m pytest tests/test_postgres_integration.py -v
+```
+
+The integration tests cover:
+
+- PostgreSQL custom-code conflict handling.
+- Unrelated database integrity errors.
+- Redirect hit-count updates.
+- Concurrent hit-count operations.
+- Generated short-code collision retries.
+- Expiration and timezone handling.
+
+The PostgreSQL integration fixture is restricted to the designated local test database. It recreates its test tables, so never point it at a production or personal data database.
+
 ### Test Coverage Areas
 
 - User registration and login.
@@ -577,8 +634,7 @@ python -m pytest tests/test_rate_limit.py -v
 - Database operations.
 - Concurrent operations.
 - API response contracts.
-
-**Latest verified test result:** 87 passed, 0 failed.
+- PostgreSQL integration and database-specific behavior.
 
 GitHub Actions runs automated tests through the repository's CI workflow.
 
@@ -598,7 +654,9 @@ The project is developed incrementally with a focus on backend engineering quali
 | Automated test suite | Completed |
 | GitHub Actions CI | Completed |
 | Alembic database migrations | Completed |
-| PostgreSQL support | Planned |
+| SQLite database support | Completed |
+| PostgreSQL database support | Completed |
+| PostgreSQL integration tests | Completed |
 | Redis-based distributed rate limiting | Planned |
 | Production deployment | Planned |
 | Monitoring and operational improvements | Planned |
@@ -617,6 +675,12 @@ Contributions, suggestions, and improvements are welcome.
 6. Submit a pull request with a clear description.
 
 Please keep changes focused and include tests for new functionality.
+
+---
+
+## 📄 License
+
+See the [LICENSE](./LICENSE) file for license information.
 
 ---
 
