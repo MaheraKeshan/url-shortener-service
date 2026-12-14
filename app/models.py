@@ -62,11 +62,11 @@ class ShortLink(Base):
     )
 
     owner_id: Mapped[str] = mapped_column(
-    String(36),
-    ForeignKey("users.id", ondelete="CASCADE"),
-    index=True,
-    nullable=False,
-)
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -3,7 +3,7 @@ from fastapi import FastAPI, Depends, HTTPException, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from .database import Base, engine, get_db
+from .database import get_db
 from .models import User
 from .schemas import (
     LinkCreate,
@@ -40,8 +40,6 @@ from .user_service import (
 )
 from .auth import create_access_token, get_current_user
 
-
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="URL Shortener Service",
