@@ -1,27 +1,52 @@
+
 import secrets
 import string
 from datetime import datetime, timedelta, timezone
+
 from sqlalchemy import select, update, func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+
 from .models import ShortLink
 
 ALPHABET = string.ascii_letters + string.digits
 
-class LinkNotFound(Exception): pass
-class LinkExpired(Exception): pass
-class CodeConflict(Exception): pass
-class NotOwner(Exception): pass
+
+class LinkNotFound(Exception):
+    pass
+
+
+class LinkExpired(Exception):
+    pass
+
+
+class CodeConflict(Exception):
+    pass
+
+
+class NotOwner(Exception):
+    pass
+
 
 def now_utc():
     return datetime.now(timezone.utc)
 
+
 def as_utc(value):
     # SQLite may return naive datetimes even when timezone=True.
-    return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
+    return (
+        value.replace(tzinfo=timezone.utc)
+        if value and value.tzinfo is None
+        else value
+    )
+
 
 def is_expired(link, now=None):
-    return link.expires_at is not None and as_utc(link.expires_at) <= (now or now_utc())
+    return (
+        link.expires_at is not None
+        and as_utc(link.expires_at) <= (now or now_utc())
+    )
+
 
 def generate_code(length=7):
     return ''.join(secrets.choice(ALPHABET) for _ in range(length))
@@ -63,13 +88,30 @@ def create_link(
         except IntegrityError as exc:
             db.rollback()
 
-            error_message = str(exc.orig).lower()
+            original_error = exc.orig
+            sqlstate = getattr(original_error, "sqlstate", None)
+
+            diagnostic = getattr(original_error, "diag", None)
+            constraint_name = getattr(
+                diagnostic,
+                "constraint_name",
+                None,
+            )
 
             is_code_conflict = (
-                "short_links.code" in error_message
-                or "short_links.code" in error_message.replace('"', "")
-                or "short_links.code" in error_message.replace("'", "")
+                sqlstate == "23505"
+                and constraint_name == "ix_short_links_code"
             )
+
+            # SQLite reports unique violations differently.
+            dialect = getattr(getattr(db, "bind", None), "dialect", None)
+
+            if getattr(dialect, "name", None) == "sqlite":
+                error_message = str(original_error).lower()
+                is_code_conflict = (
+                    "unique constraint failed: short_links.code"
+                    in error_message
+                )
 
             if not is_code_conflict:
                 raise
@@ -83,11 +125,16 @@ def create_link(
 
 
 def get_link(db: Session, code: str):
-    link = db.scalar(select(ShortLink).where(ShortLink.code == code))
-    if not link:
+    link = db.scalar(
+        select(ShortLink).where(ShortLink.code == code)
+    )
+
+    if link is None:
         raise LinkNotFound()
+
     if is_expired(link):
         raise LinkExpired()
+
     return link
 
 
@@ -99,10 +146,8 @@ def redirect_target(db: Session, code: str):
         update(ShortLink)
         .where(
             ShortLink.code == code,
-            (
-                ShortLink.expires_at.is_(None)
-                | (ShortLink.expires_at > now)
-            ),
+            (ShortLink.expires_at.is_(None))
+            | (ShortLink.expires_at > now),
         )
         .values(hit_count=ShortLink.hit_count + 1)
     )
@@ -112,11 +157,7 @@ def redirect_target(db: Session, code: str):
             select(ShortLink).where(ShortLink.code == code)
         )
 
-        if link is None:
-            db.rollback()
-            raise LinkNotFound()
-
-        expired = is_expired(link, now)
+        expired = link is not None and is_expired(link, now)
         db.rollback()
 
         if expired:
@@ -139,20 +180,50 @@ def redirect_target(db: Session, code: str):
 
 
 def delete_link(db: Session, code: str, owner_id: str):
-    link = db.scalar(select(ShortLink).where(ShortLink.code == code))
-    if not link:
+    link = db.scalar(
+        select(ShortLink).where(ShortLink.code == code)
+    )
+
+    if link is None:
         raise LinkNotFound()
+
     if link.owner_id != owner_id:
         raise NotOwner()
+
     db.delete(link)
     db.commit()
 
+
 def get_stats(db: Session, owner_id: str):
     now = now_utc()
-    total = db.scalar(select(func.count()).select_from(ShortLink).where(ShortLink.owner_id == owner_id)) or 0
-    active = db.scalar(select(func.count()).select_from(ShortLink).where(
-        ShortLink.owner_id == owner_id,
-        (ShortLink.expires_at.is_(None)) | (ShortLink.expires_at > now)
-    )) or 0
-    hits = db.scalar(select(func.coalesce(func.sum(ShortLink.hit_count), 0)).where(ShortLink.owner_id == owner_id)) or 0
-    return {"total_links": total, "active_links": active, "expired_links": total-active, "total_hits": hits}
+
+    total = db.scalar(
+        select(func.count())
+        .select_from(ShortLink)
+        .where(ShortLink.owner_id == owner_id)
+    )
+
+    active = db.scalar(
+        select(func.count())
+        .select_from(ShortLink)
+        .where(
+            ShortLink.owner_id == owner_id,
+            (ShortLink.expires_at.is_(None))
+            | (ShortLink.expires_at > now),
+        )
+    )
+
+    total_hits = db.scalar(
+        select(func.coalesce(func.sum(ShortLink.hit_count), 0))
+        .where(ShortLink.owner_id == owner_id)
+    )
+
+    total = total or 0
+    active = active or 0
+
+    return {
+        "total_links": total,
+        "active_links": active,
+        "expired_links": total - active,
+        "total_hits": total_hits or 0,
+    }
