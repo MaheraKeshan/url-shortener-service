@@ -1,4 +1,4 @@
-﻿# ≡ƒöù URL Shortener Service
+# 🔗 URL Shortener Service
 
 <p align="left">
   <img src="https://img.shields.io/badge/Python-3.14-blue?style=flat-square&logo=python&logoColor=white" alt="Python 3.14"/>
@@ -23,26 +23,26 @@ The service allows users to create custom or randomly generated short links, man
 
 ---
 
-## ≡ƒôæ Table of Contents
+## 📑 Table of Contents
 
-- [≡ƒÜÇ Project Overview](#-project-overview)
-- [Γ£¿ Features](#-features)
-- [≡ƒ¢á∩╕Å Technology Stack](#∩╕Å-technology-stack)
-- [≡ƒÅù∩╕Å Architecture](#∩╕Å-architecture)
-- [ΓÜÖ∩╕Å Installation and Setup](#∩╕Å-installation-and-setup)
-- [≡ƒöÉ Environment Variables](#-environment-variables)
-- [≡ƒôí API Documentation](#-api-documentation)
-- [≡ƒùä∩╕Å Database Migrations](#∩╕Å-database-migrations)
-- [≡ƒöÆ Security](#-security)
-- [≡ƒº¬ Testing](#-testing)
-- [≡ƒÜº Development Roadmap](#-development-roadmap)
-- [≡ƒñ¥ Contributing](#-contributing)
-- [≡ƒôä License](#-license)
-- [≡ƒæ¿ΓÇì≡ƒÆ╗ Author](#-author)
+- [🚀 Project Overview](#-project-overview)
+- [✨ Features](#-features)
+- [🛠️ Technology Stack](#️-technology-stack)
+- [🏗️ Architecture](#️-architecture)
+- [⚙️ Installation and Setup](#️-installation-and-setup)
+- [🔐 Environment Variables](#-environment-variables)
+- [📡 API Documentation](#-api-documentation)
+- [🗄️ Database Migrations](#️-database-migrations)
+- [🔒 Security](#-security)
+- [🧪 Testing](#-testing)
+- [🚧 Development Roadmap](#-development-roadmap)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
+- [👨‍💻 Author](#-author)
 
 ---
 
-## ≡ƒÜÇ Project Overview
+## 🚀 Project Overview
 
 This project is a backend-focused URL shortening service designed to demonstrate practical software engineering concepts beyond basic CRUD operations.
 
@@ -62,9 +62,9 @@ The application emphasizes:
 
 ---
 
-## Γ£¿ Features
+## ✨ Features
 
-### ≡ƒöù URL Management
+### 🔗 URL Management
 
 - Generate randomly generated short codes.
 - Create custom short codes.
@@ -78,7 +78,7 @@ The application emphasizes:
 - Atomically increment redirect hit counts.
 - Handle concurrent database operations.
 
-### ≡ƒöÉ Authentication and Authorization
+### 🔐 Authentication and Authorization
 
 - User registration and login.
 - JWT-based authentication using Bearer tokens.
@@ -91,7 +91,7 @@ The application emphasizes:
 - Dummy password verification for unknown accounts.
 - JWT expiration and user existence validation.
 
-### ≡ƒ¢í∩╕Å Distributed Rate Limiting
+### 🛡️ Distributed Rate Limiting
 
 The application uses Redis to implement distributed rate limiting through an atomic sliding-window algorithm.
 
@@ -112,7 +112,7 @@ Features include:
 
 Redis allows multiple application processes to share rate-limit state instead of maintaining independent in-memory counters.
 
-### ≡ƒùä∩╕Å Database Management
+### 🗄️ Database Management
 
 - SQLAlchemy ORM.
 - SQLite and PostgreSQL database support.
@@ -126,7 +126,7 @@ Redis allows multiple application processes to share rate-limit state instead of
 - Migration support for the project's previous SQLite schema.
 - PostgreSQL-specific integration tests.
 
-### ΓÜÖ∩╕Å API and Development
+### ⚙️ API and Development
 
 - RESTful API architecture.
 - Pydantic request and response validation.
@@ -138,7 +138,7 @@ Redis allows multiple application processes to share rate-limit state instead of
 
 ---
 
-## ≡ƒ¢á∩╕Å Technology Stack
+## 🛠️ Technology Stack
 
 | Category | Technology |
 |---|---|
@@ -161,7 +161,7 @@ Redis allows multiple application processes to share rate-limit state instead of
 
 ---
 
-## ≡ƒÅù∩╕Å Architecture
+## 🏗️ Architecture
 
 The application follows a layered backend structure, separating HTTP request handling, authentication, business logic, database operations, and distributed rate limiting.
 
@@ -214,7 +214,7 @@ Redis provides shared rate-limit state across application processes. The Redis c
 
 ---
 
-## ΓÜÖ∩╕Å Installation and Setup
+## ⚙️ Installation and Setup
 
 ### Requirements
 
@@ -231,10 +231,6 @@ For PostgreSQL:
 For Redis:
 
 - Redis 7 or a compatible Redis server.
-
-For PostgreSQL:
-- PostgreSQL database server.
-- PostgreSQL credentials and an accessible database.
 
 ### 1. Clone the Repository
 
@@ -367,7 +363,7 @@ The API will be available at:
 
 ---
 
-## ≡ƒöÉ Environment Variables
+## 🔐 Environment Variables
 
 | Variable | Default | Description |
 |---|---|---|
@@ -398,7 +394,7 @@ Never commit actual credentials, database URLs containing passwords, or JWT secr
 
 ---
 
-## ≡ƒôí API Documentation
+## 📡 API Documentation
 
 All error responses use FastAPI's standard JSON format.
 
@@ -483,7 +479,7 @@ Authorization: Bearer your-jwt-access-token
 
 **Validation rules:**
 
-- Custom codes must contain 3ΓÇô32 letters, digits, underscores, or hyphens.
+- Custom codes must contain 3–32 letters, digits, underscores, or hyphens.
 - TTL must be between 1 second and 365 days.
 - Only HTTP and HTTPS destination URLs are accepted.
 - Embedded URL credentials are rejected.
@@ -557,7 +553,7 @@ The values are illustrative examples.
 
 ---
 
-## ≡ƒùä∩╕Å Database Migrations
+## 🗄️ Database Migrations
 
 The project uses **Alembic** to manage database schema changes.
 
@@ -605,7 +601,7 @@ Migrations are applied to the database configured through `DATABASE_URL`, allowi
 
 ---
 
-## ≡ƒöÆ Security
+## 🔒 Security
 
 ### Password Security
 
@@ -656,7 +652,7 @@ Before production deployment:
 
 ---
 
-## ≡ƒº¬ Testing
+## 🧪 Testing
 
 Run the complete test suite:
 
@@ -736,7 +732,7 @@ The merged Redis implementation was verified with:
 
 ---
 
-## ≡ƒÜº Development Roadmap
+## 🚧 Development Roadmap
 
 The project is developed incrementally with a focus on backend engineering quality.
 
@@ -761,7 +757,7 @@ The project is developed incrementally with a focus on backend engineering quali
 
 ---
 
-## ≡ƒñ¥ Contributing
+## 🤝 Contributing
 
 Contributions, suggestions, and improvements are welcome.
 
@@ -776,17 +772,17 @@ Please keep changes focused and include tests for new functionality.
 
 ---
 
-## ≡ƒôä License
+## 📄 License
 
 See the [LICENSE](./LICENSE) file for license information.
 
 ---
 
-## ≡ƒæ¿ΓÇì≡ƒÆ╗ Author
+## 👨‍💻 Author
 
 **Mahera Keshan**
 
 - GitHub: [@MaheraKeshan](https://github.com/MaheraKeshan)
 - Repository: [url-shortener-service](https://github.com/MaheraKeshan/url-shortener-service)
 
-If you find this project useful, consider giving the repository a Γ¡É.
+If you find this project useful, consider giving the repository a ⭐.
