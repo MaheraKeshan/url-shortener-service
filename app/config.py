@@ -1,5 +1,7 @@
 
 import os
+from urllib.parse import urlparse
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -9,6 +11,32 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "sqlite:///./url_shortener.db",
 ).strip()
+
+REDIS_URL = os.getenv(
+    "REDIS_URL",
+    "redis://localhost:6380/0",
+).strip()
+
+if not REDIS_URL:
+    raise ValueError("REDIS_URL cannot be empty")
+
+parsed_redis_url = urlparse(REDIS_URL)
+
+if (
+    parsed_redis_url.scheme not in ("redis", "rediss")
+    or not parsed_redis_url.hostname
+):
+    raise ValueError(
+        "REDIS_URL must be a valid Redis or Redis TLS URL"
+    )
+
+try:
+    parsed_redis_url.port
+except ValueError as exc:
+    raise ValueError(
+        "REDIS_URL contains an invalid port"
+    ) from exc
+
 
 BASE_URL = os.getenv(
     "BASE_URL",
@@ -37,7 +65,6 @@ def get_code_length():
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL cannot be empty")
 
-from urllib.parse import urlparse
 
 parsed_base_url = urlparse(BASE_URL)
 
@@ -51,7 +78,9 @@ if (
 ):
     raise ValueError("BASE_URL must be a valid HTTP or HTTPS URL")
 
+
 CODE_LENGTH = get_code_length()
+
 
 def get_positive_int(name, default, maximum=100000):
     raw_value = os.getenv(name, str(default))
@@ -90,6 +119,7 @@ REGISTER_RATE_LIMIT = get_positive_int(
 RATE_LIMIT_WINDOW_SECONDS = get_positive_int(
     "RATE_LIMIT_WINDOW_SECONDS", 60
 )
+
 
 JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "").strip()
 
