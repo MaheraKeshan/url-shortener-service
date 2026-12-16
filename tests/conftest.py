@@ -14,6 +14,8 @@ os.environ["JWT_SECRET_KEY"] = (
     "test-only-secret-key-that-is-at-least-32-characters"
 )
 os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "30"
+os.environ["REDIS_URL"] = "redis://localhost:6380/0"
+os.environ["REDIS_KEY_PREFIX"] = "url_shortener:test:rate_limit:"
 
 import pytest
 from fastapi.testclient import TestClient

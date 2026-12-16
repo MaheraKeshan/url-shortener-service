@@ -1,9 +1,12 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Depends, HTTPException, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from .database import get_db
+from .redis_client import connect_redis, close_redis
 from .models import User
 from .schemas import (
     LinkCreate,
@@ -41,10 +44,20 @@ from .user_service import (
 from .auth import create_access_token, get_current_user
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    connect_redis()
+    try:
+        yield
+    finally:
+        close_redis()
+
+
 app = FastAPI(
     title="URL Shortener Service",
     version="1.0.0",
     description="Create, manage, redirect and measure short links.",
+    lifespan=lifespan,
 )
 
 

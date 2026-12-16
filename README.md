@@ -232,6 +232,10 @@ For Redis:
 
 - Redis 7 or a compatible Redis server.
 
+For PostgreSQL:
+- PostgreSQL database server.
+- PostgreSQL credentials and an accessible database.
+
 ### 1. Clone the Repository
 
 ```bash
