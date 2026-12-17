@@ -1,12 +1,13 @@
-
 from contextlib import asynccontextmanager
+
+from sqlalchemy import text
 
 from fastapi import FastAPI, Depends, HTTPException, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from .database import get_db
-from .redis_client import connect_redis, close_redis
+from .database import engine, get_db
+from .redis_client import connect_redis, close_redis, redis_client
 from .models import User
 from .schemas import (
     LinkCreate,
@@ -78,6 +79,42 @@ def map_lookup_errors(exc):
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+@app.get("/ready")
+def readiness():
+    checks = {}
+
+    # Check database connectivity.
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        checks["database"] = "ok"
+
+    except Exception:
+        checks["database"] = "unavailable"
+
+    # Check Redis connectivity.
+    try:
+        redis_client.ping()
+        checks["redis"] = "ok"
+
+    except Exception:
+        checks["redis"] = "unavailable"
+
+    if any(status != "ok" for status in checks.values()):
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "not_ready",
+                "checks": checks,
+            },
+        )
+
+    return {
+        "status": "ok",
+        "checks": checks,
+    }
 
 
 @app.post(
