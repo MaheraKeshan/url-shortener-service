@@ -1,0 +1,34 @@
+﻿# Git
+.git/
+.github/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment files and secrets
+.env*
+!.env.example
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+
+# Tests and development dependencies
+tests/
+requirements-dev.txt
+
+# Documentation and local reports
+docs/
+.coverage
+htmlcov/
+*.log
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
